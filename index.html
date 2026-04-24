@@ -1,0 +1,1679 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Agrabah Quest – AR Game Prototype</title>
+
+  <!-- ===== Google Fonts ===== -->
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Cinzel:wght@400;600&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    /* =========================================================
+       CSS VARIABELEN – Kleurenpalet & Typografie
+    ========================================================= */
+    :root {
+      --goud:        #FFD700;
+      --goud-licht:  #FFE566;
+      --goud-donker: #C8960C;
+      --zand:        #F5DEB3;
+      --zand-warm:   #E8C07A;
+      --oranje:      #E07B39;
+      --nacht:       #0D0B2B;
+      --nacht-mid:   #1A1550;
+      --paars:       #3D1B8E;
+      --turquoise:   #00B4CC;
+      --turquoise-licht: #4DD9EC;
+      --wit:         #FFFDF5;
+      --tekst-donker: #1A0A00;
+
+      --font-display: 'Cinzel Decorative', serif;
+      --font-serif:   'Cinzel', serif;
+      --font-ui:      'Nunito', sans-serif;
+
+      --radius-knop:  14px;
+      --schaduw-goud: 0 4px 20px rgba(255,215,0,0.45);
+      --schaduw-nacht: 0 8px 32px rgba(13,11,43,0.6);
+    }
+
+    /* =========================================================
+       RESET & BASIS
+    ========================================================= */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--font-ui);
+      background: radial-gradient(ellipse at 20% 0%, #2B1B6B 0%, #0D0B2B 55%, #1A0A00 100%);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 40px 20px 60px;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    /* =========================================================
+       STERRENACHTERGROND
+    ========================================================= */
+    #sterren {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+    }
+
+    .ster {
+      position: absolute;
+      border-radius: 50%;
+      background: white;
+      animation: twinkle var(--dur, 3s) ease-in-out infinite;
+      opacity: 0;
+    }
+
+    @keyframes twinkle {
+      0%, 100% { opacity: 0; transform: scale(0.6); }
+      50%       { opacity: var(--op, 0.8); transform: scale(1); }
+    }
+
+    /* =========================================================
+       PAGINA-INTRO HEADER
+    ========================================================= */
+    .pagina-header {
+      position: relative;
+      z-index: 2;
+      text-align: center;
+      margin-bottom: 36px;
+    }
+
+    .pagina-header .badge {
+      display: inline-block;
+      background: linear-gradient(135deg, var(--paars), var(--nacht-mid));
+      border: 1px solid rgba(255,215,0,0.3);
+      color: var(--zand-warm);
+      font-family: var(--font-ui);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 2.5px;
+      text-transform: uppercase;
+      padding: 5px 16px;
+      border-radius: 20px;
+      margin-bottom: 14px;
+    }
+
+    .pagina-header h1 {
+      font-family: var(--font-display);
+      font-size: clamp(22px, 4vw, 38px);
+      color: var(--goud);
+      text-shadow: 0 0 30px rgba(255,215,0,0.5), 0 2px 4px rgba(0,0,0,0.6);
+      line-height: 1.2;
+      margin-bottom: 10px;
+    }
+
+    .pagina-header p {
+      color: rgba(245,222,179,0.7);
+      font-size: 14px;
+      max-width: 440px;
+      margin: 0 auto 28px;
+    }
+
+    /* =========================================================
+       OPEN MOBIELE VERSIE KNOP
+    ========================================================= */
+    .open-knop {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      background: linear-gradient(135deg, var(--goud-donker), var(--goud), var(--goud-licht));
+      color: var(--tekst-donker);
+      font-family: var(--font-serif);
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+      padding: 14px 32px;
+      border: none;
+      border-radius: var(--radius-knop);
+      cursor: pointer;
+      box-shadow: var(--schaduw-goud), inset 0 1px 0 rgba(255,255,255,0.3);
+      transition: transform 0.15s, box-shadow 0.15s;
+    }
+
+    .open-knop:hover  { transform: translateY(-2px); box-shadow: 0 8px 28px rgba(255,215,0,0.6), inset 0 1px 0 rgba(255,255,255,0.3); }
+    .open-knop:active { transform: translateY(0); }
+
+    .open-knop .icoon { font-size: 20px; }
+
+    /* =========================================================
+       OVERLAY ACHTERGROND
+    ========================================================= */
+    #overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(5,3,20,0.85);
+      backdrop-filter: blur(6px);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+      animation: fadeIn 0.3s ease;
+    }
+
+    #overlay.zichtbaar { display: flex; }
+
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+    /* =========================================================
+       TELEFOONMOCKUP
+    ========================================================= */
+    .telefoon-wrap {
+      position: relative;
+      z-index: 101;
+    }
+
+    .telefoon {
+      width: 360px;
+      height: 720px;
+      background: #111;
+      border-radius: 44px;
+      padding: 12px;
+      box-shadow:
+        0 0 0 2px #333,
+        0 0 0 5px #222,
+        0 30px 80px rgba(0,0,0,0.8),
+        0 0 60px rgba(255,215,0,0.08);
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Notch */
+    .telefoon::before {
+      content: '';
+      position: absolute;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100px;
+      height: 22px;
+      background: #111;
+      border-radius: 12px;
+      z-index: 20;
+    }
+
+    /* Zijknoppen */
+    .knop-vol-op, .knop-vol-neer, .knop-aan {
+      position: absolute;
+      background: #333;
+      border-radius: 3px;
+    }
+    .knop-vol-op  { left: -5px; top: 120px; width: 4px; height: 34px; }
+    .knop-vol-neer{ left: -5px; top: 164px; width: 4px; height: 34px; }
+    .knop-aan     { right: -5px; top: 140px; width: 4px; height: 52px; }
+
+    .scherm {
+      width: 100%;
+      height: 100%;
+      border-radius: 34px;
+      overflow: hidden;
+      position: relative;
+      background: var(--nacht);
+    }
+
+    /* Sluitknop overlay */
+    .sluit-knop {
+      position: absolute;
+      top: -14px;
+      right: -14px;
+      width: 38px;
+      height: 38px;
+      background: var(--goud-donker);
+      color: var(--tekst-donker);
+      border: none;
+      border-radius: 50%;
+      font-size: 18px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 110;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.5);
+      transition: background 0.2s;
+    }
+    .sluit-knop:hover { background: var(--goud); }
+
+    /* =========================================================
+       ALLE GAME-SCHERMEN (generiek)
+    ========================================================= */
+    .game-scherm {
+      position: absolute;
+      inset: 0;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      animation: schermIn 0.35s ease;
+    }
+
+    .game-scherm.actief { display: flex; }
+
+    @keyframes schermIn {
+      from { opacity: 0; transform: translateY(18px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* =========================================================
+       1. LAADSCHERM
+    ========================================================= */
+    #laadscherm {
+      background: radial-gradient(ellipse at center top, #2B1B6B 0%, #0D0B2B 60%, #1A0A00 100%);
+      justify-content: center;
+      gap: 20px;
+    }
+
+    .laad-lampen {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .lamp { width: 10px; height: 10px; border-radius: 50%; background: rgba(255,215,0,0.2); animation: lampAnim 1.4s ease-in-out infinite; }
+    .lamp:nth-child(1) { animation-delay: 0s;    background: var(--goud); }
+    .lamp:nth-child(2) { animation-delay: 0.2s;  background: var(--turquoise); }
+    .lamp:nth-child(3) { animation-delay: 0.4s;  background: var(--oranje); }
+    .lamp:nth-child(4) { animation-delay: 0.6s;  background: var(--goud); }
+    .lamp:nth-child(5) { animation-delay: 0.8s;  background: var(--turquoise); }
+    @keyframes lampAnim { 0%,100%{opacity:0.3;transform:scale(0.7)} 50%{opacity:1;transform:scale(1.3)} }
+
+    .laad-lamp-tekst { width: 80px; height: 5px; background: rgba(255,215,0,0.15); border-radius: 3px; overflow: hidden; }
+    .laad-balk {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--goud-donker), var(--goud));
+      border-radius: 3px;
+      animation: laadBalk 2.8s ease-in-out forwards;
+    }
+    @keyframes laadBalk { 0%{width:0%} 60%{width:70%} 100%{width:100%} }
+
+    .laad-titel {
+      font-family: var(--font-display);
+      font-size: 26px;
+      color: var(--goud);
+      text-shadow: 0 0 30px rgba(255,215,0,0.7);
+      text-align: center;
+      line-height: 1.3;
+    }
+
+    .laad-subtitel {
+      font-family: var(--font-serif);
+      font-size: 13px;
+      color: var(--turquoise-licht);
+      letter-spacing: 3px;
+      text-transform: uppercase;
+    }
+
+    .laad-paleis {
+      width: 220px;
+      opacity: 0.55;
+    }
+
+    .laad-versie {
+      font-size: 10px;
+      color: rgba(255,215,0,0.35);
+      font-family: var(--font-ui);
+      letter-spacing: 1px;
+    }
+
+    /* =========================================================
+       2. HOOFDMENU
+    ========================================================= */
+    #hoofdmenu {
+      background:
+        radial-gradient(ellipse at 50% 0%, rgba(61,27,142,0.8) 0%, transparent 65%),
+        linear-gradient(180deg, #0D0B2B 0%, #1A0A00 100%);
+      padding: 0;
+    }
+
+    .menu-top {
+      width: 100%;
+      height: 220px;
+      position: relative;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .menu-hemel {
+      width: 100%; height: 100%;
+      background: linear-gradient(180deg, #060416 0%, #1A1550 60%, #2D1A0A 100%);
+      position: relative;
+    }
+
+    .menu-maan {
+      position: absolute;
+      top: 22px; right: 50px;
+      width: 46px; height: 46px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #FFE88A, #FFC62B);
+      box-shadow: 0 0 20px rgba(255,215,0,0.6);
+    }
+
+    /* Paleis silhouet via clip-path */
+    .paleis-silhouet {
+      position: absolute;
+      bottom: 0; left: 50%;
+      transform: translateX(-50%);
+      width: 300px; height: 130px;
+    }
+
+    .menu-inhoud {
+      flex: 1;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px 28px 24px;
+      gap: 12px;
+    }
+
+    .spel-logo {
+      font-family: var(--font-display);
+      font-size: 22px;
+      color: var(--goud);
+      text-shadow: 0 0 20px rgba(255,215,0,0.5);
+      text-align: center;
+      margin-bottom: 4px;
+    }
+
+    .menu-knop {
+      width: 100%;
+      padding: 14px 20px;
+      border: none;
+      border-radius: var(--radius-knop);
+      font-family: var(--font-serif);
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.15s, box-shadow 0.15s;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .menu-knop::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: rgba(255,255,255,0);
+      transition: background 0.15s;
+    }
+    .menu-knop:active::after { background: rgba(255,255,255,0.12); }
+    .menu-knop:hover { transform: translateY(-2px); }
+
+    .knop-primair {
+      background: linear-gradient(135deg, var(--goud-donker), var(--goud), var(--goud-licht));
+      color: var(--tekst-donker);
+      box-shadow: var(--schaduw-goud);
+      font-size: 16px;
+      padding: 16px;
+    }
+
+    .knop-secundair {
+      background: linear-gradient(135deg, rgba(61,27,142,0.9), rgba(29,13,82,0.9));
+      color: var(--zand);
+      border: 1px solid rgba(255,215,0,0.3);
+      box-shadow: 0 4px 16px rgba(61,27,142,0.4);
+    }
+
+    .knop-tertiair {
+      background: linear-gradient(135deg, rgba(0,100,120,0.7), rgba(0,60,80,0.7));
+      color: var(--turquoise-licht);
+      border: 1px solid rgba(0,180,204,0.3);
+    }
+
+    .munten-balk {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(255,215,0,0.08);
+      border: 1px solid rgba(255,215,0,0.2);
+      border-radius: 20px;
+      padding: 6px 16px;
+      margin-top: 4px;
+    }
+
+    .munten-icoon { font-size: 18px; }
+    .munten-getal { font-family: var(--font-serif); font-size: 16px; color: var(--goud); font-weight: 600; }
+    .munten-label { font-size: 11px; color: rgba(245,222,179,0.5); }
+
+    /* =========================================================
+       3. LEVELSELECTIE
+    ========================================================= */
+    #levelselectie {
+      background: linear-gradient(180deg, #0D0B2B 0%, #1A0A00 100%);
+      padding: 60px 20px 24px;
+      gap: 14px;
+    }
+
+    .scherm-titel {
+      font-family: var(--font-display);
+      font-size: 17px;
+      color: var(--goud);
+      text-shadow: 0 0 16px rgba(255,215,0,0.4);
+      text-align: center;
+      margin-bottom: 6px;
+    }
+
+    .terug-knop {
+      position: absolute;
+      top: 50px; left: 18px;
+      background: rgba(255,215,0,0.12);
+      border: 1px solid rgba(255,215,0,0.25);
+      color: var(--goud);
+      border-radius: 10px;
+      padding: 6px 12px;
+      font-size: 13px;
+      cursor: pointer;
+      font-family: var(--font-ui);
+      transition: background 0.15s;
+    }
+    .terug-knop:hover { background: rgba(255,215,0,0.22); }
+
+    .level-kaart {
+      width: 100%;
+      background: linear-gradient(135deg, rgba(61,27,142,0.55), rgba(13,11,43,0.9));
+      border: 1px solid rgba(255,215,0,0.2);
+      border-radius: 18px;
+      padding: 16px 18px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      transition: transform 0.15s, box-shadow 0.15s, border-color 0.15s;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.4);
+    }
+    .level-kaart:hover { transform: translateY(-2px); border-color: rgba(255,215,0,0.5); box-shadow: 0 8px 24px rgba(255,215,0,0.15); }
+    .level-kaart.geblokkeerd { opacity: 0.45; cursor: not-allowed; }
+
+    .level-icoon {
+      width: 52px; height: 52px;
+      border-radius: 14px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 26px;
+      flex-shrink: 0;
+    }
+    .level-1 .level-icoon { background: linear-gradient(135deg, #8B6914, #C8960C); }
+    .level-2 .level-icoon { background: linear-gradient(135deg, #1B3A8E, #2D5CC8); }
+    .level-3 .level-icoon { background: linear-gradient(135deg, #4A0E8F, #7B2FBE); }
+
+    .level-info { flex: 1; }
+    .level-naam { font-family: var(--font-serif); font-size: 15px; color: var(--zand); font-weight: 600; }
+    .level-beschr { font-size: 11px; color: rgba(245,222,179,0.55); margin-top: 3px; }
+    .level-badge {
+      font-size: 10px;
+      padding: 3px 9px;
+      border-radius: 8px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+    }
+    .badge-beschikbaar { background: rgba(255,215,0,0.18); color: var(--goud); }
+    .badge-vergrendeld { background: rgba(255,255,255,0.08); color: rgba(255,255,255,0.4); }
+
+    /* =========================================================
+       4. MISSIE-INTRO
+    ========================================================= */
+    #missie-intro {
+      background:
+        radial-gradient(ellipse at 50% 100%, rgba(224,123,57,0.25) 0%, transparent 65%),
+        linear-gradient(180deg, #0D0B2B 0%, #1A0A00 100%);
+      padding: 60px 24px 28px;
+      gap: 16px;
+      justify-content: center;
+    }
+
+    .missie-icoon-groot {
+      font-size: 52px;
+      filter: drop-shadow(0 0 16px rgba(255,215,0,0.5));
+    }
+
+    .missie-intro-titel {
+      font-family: var(--font-display);
+      font-size: 16px;
+      color: var(--goud);
+      text-align: center;
+    }
+
+    .missie-intro-tekst {
+      font-size: 14px;
+      color: var(--zand);
+      text-align: center;
+      line-height: 1.7;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,215,0,0.15);
+      border-radius: 16px;
+      padding: 16px;
+    }
+
+    .missie-details {
+      width: 100%;
+      display: flex;
+      gap: 10px;
+    }
+
+    .detail-chip {
+      flex: 1;
+      background: rgba(61,27,142,0.5);
+      border: 1px solid rgba(255,215,0,0.2);
+      border-radius: 12px;
+      padding: 10px;
+      text-align: center;
+    }
+    .detail-chip .label { font-size: 10px; color: rgba(245,222,179,0.5); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 1px; }
+    .detail-chip .waarde { font-family: var(--font-serif); font-size: 13px; color: var(--goud); font-weight: 600; }
+
+    .start-missie-knop {
+      width: 100%;
+      padding: 16px;
+      border: none;
+      border-radius: var(--radius-knop);
+      background: linear-gradient(135deg, var(--goud-donker), var(--goud));
+      color: var(--tekst-donker);
+      font-family: var(--font-serif);
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: var(--schaduw-goud);
+      transition: transform 0.15s;
+    }
+    .start-missie-knop:hover { transform: translateY(-2px); }
+
+    /* =========================================================
+       5. SPEELSCHERM
+    ========================================================= */
+    #speelscherm {
+      background: linear-gradient(180deg, #E07B39 0%, #C85A15 30%, #8B3A0A 60%, #3D1B0A 100%);
+      padding: 0;
+      overflow: hidden;
+    }
+
+    /* Status balk bovenin */
+    .speel-statusbalk {
+      width: 100%;
+      height: 52px;
+      background: rgba(0,0,0,0.55);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px;
+      flex-shrink: 0;
+      z-index: 5;
+    }
+
+    .speel-missie-tekst {
+      font-size: 11px;
+      color: var(--zand);
+      font-family: var(--font-ui);
+      font-weight: 600;
+      max-width: 200px;
+    }
+
+    .speel-munten {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      background: rgba(255,215,0,0.15);
+      border: 1px solid rgba(255,215,0,0.3);
+      border-radius: 20px;
+      padding: 4px 12px;
+    }
+    .speel-munten .getal { font-family: var(--font-serif); font-size: 14px; color: var(--goud); font-weight: 600; }
+
+    /* Bazaar achtergrond */
+    .bazaar-scene {
+      flex: 1;
+      width: 100%;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Grond */
+    .bazaar-grond {
+      position: absolute;
+      bottom: 0; left: 0; right: 0;
+      height: 120px;
+      background: linear-gradient(180deg, #8B5A2B 0%, #6B3E1C 100%);
+    }
+
+    /* Kraampjes */
+    .kraampje {
+      position: absolute;
+      bottom: 80px;
+      width: 70px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .kraampje-dak {
+      width: 90px;
+      height: 22px;
+      border-radius: 4px 4px 0 0;
+    }
+    .kraampje-paal {
+      width: 8px;
+      flex: 1;
+      background: #5C3317;
+    }
+    .kraampje-inhoud {
+      width: 80px;
+      height: 40px;
+      border-radius: 0 0 6px 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+    }
+
+    /* Personage */
+    .speler-personage {
+      position: absolute;
+      bottom: 100px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 40px;
+      height: 60px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      animation: loopAnim 2s ease-in-out infinite;
+    }
+    @keyframes loopAnim { 0%,100%{transform:translateX(-50%) translateY(0)} 50%{transform:translateX(-50%) translateY(-5px)} }
+
+    .personage-hoofd {
+      width: 28px; height: 28px;
+      background: radial-gradient(circle at 40% 35%, #F5C28A, #D4925A);
+      border-radius: 50%;
+      position: relative;
+    }
+    .personage-hoofd::after {
+      content: '🧢';
+      position: absolute;
+      top: -14px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 18px;
+    }
+    .personage-lichaam {
+      width: 26px; height: 24px;
+      background: linear-gradient(180deg, #3D1B8E, #2A1266);
+      border-radius: 4px 4px 8px 8px;
+      margin-top: 2px;
+    }
+    .personage-benen {
+      display: flex;
+      gap: 4px;
+    }
+    .been {
+      width: 9px; height: 14px;
+      background: #1A0A6E;
+      border-radius: 2px 2px 4px 4px;
+    }
+
+    /* Onderbalk controls */
+    .speel-controls {
+      width: 100%;
+      height: 110px;
+      background: rgba(0,0,0,0.65);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 24px;
+      flex-shrink: 0;
+    }
+
+    /* Joystick */
+    .joystick-wrap {
+      position: relative;
+      width: 72px; height: 72px;
+    }
+    .joystick-ring {
+      width: 72px; height: 72px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.07);
+      border: 2px solid rgba(255,215,0,0.25);
+      position: relative;
+    }
+    .joystick-pad {
+      width: 34px; height: 34px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, rgba(255,215,0,0.7), rgba(200,150,12,0.9));
+      border: 2px solid rgba(255,215,0,0.5);
+      position: absolute;
+      top: 50%; left: 50%;
+      transform: translate(-50%,-50%);
+      box-shadow: 0 2px 8px rgba(0,0,0,0.5);
+      cursor: pointer;
+      transition: transform 0.1s;
+    }
+    .joystick-pad:active { transform: translate(-46%,-46%) scale(0.9); }
+
+    .ar-knop {
+      background: linear-gradient(135deg, var(--turquoise), #0088AA);
+      color: white;
+      border: none;
+      border-radius: 16px;
+      padding: 13px 18px;
+      font-family: var(--font-serif);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 4px 20px rgba(0,180,204,0.45);
+      transition: transform 0.15s, box-shadow 0.15s;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+    }
+    .ar-knop .icoon { font-size: 22px; }
+    .ar-knop:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,180,204,0.6); }
+
+    /* =========================================================
+       6. AR-SCHERM
+    ========================================================= */
+    #ar-scherm {
+      background: #111;
+      padding: 0;
+    }
+
+    .ar-camera-view {
+      flex: 1;
+      width: 100%;
+      position: relative;
+      background:
+        repeating-linear-gradient(0deg, transparent, transparent 38px, rgba(0,180,204,0.06) 38px, rgba(0,180,204,0.06) 40px),
+        repeating-linear-gradient(90deg, transparent, transparent 38px, rgba(0,180,204,0.06) 38px, rgba(0,180,204,0.06) 40px),
+        linear-gradient(180deg, #1A2A1A 0%, #0A1A0A 50%, #0D1F12 100%);
+      overflow: hidden;
+    }
+
+    /* AR scan overlay */
+    .ar-scan-lijn {
+      position: absolute;
+      left: 0; right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--turquoise), transparent);
+      animation: scanLijn 2.5s linear infinite;
+      opacity: 0.7;
+    }
+    @keyframes scanLijn { 0%{top:0%} 100%{top:100%} }
+
+    /* AR kader hoeken */
+    .ar-kader {
+      position: absolute;
+      top: 50%; left: 50%;
+      transform: translate(-50%, -55%);
+      width: 180px; height: 180px;
+      pointer-events: none;
+    }
+    .hoek {
+      position: absolute;
+      width: 24px; height: 24px;
+      border-color: var(--turquoise);
+      border-style: solid;
+    }
+    .hoek-lt { top: 0; left: 0;  border-width: 3px 0 0 3px; }
+    .hoek-rt { top: 0; right: 0; border-width: 3px 3px 0 0; }
+    .hoek-lb { bottom: 0; left: 0;  border-width: 0 0 3px 3px; }
+    .hoek-rb { bottom: 0; right: 0; border-width: 0 3px 3px 0; }
+
+    /* AR armband object */
+    .ar-armband {
+      position: absolute;
+      top: 50%; left: 50%;
+      transform: translate(-50%, -60%);
+      font-size: 42px;
+      display: none;
+      filter: drop-shadow(0 0 18px rgba(255,215,0,0.9));
+      animation: armbandVerschijn 0.5s ease, armbandFloat 2s ease-in-out 0.5s infinite;
+    }
+    .ar-armband.zichtbaar { display: block; }
+
+    @keyframes armbandVerschijn {
+      from { opacity: 0; transform: translate(-50%, -60%) scale(0.3); }
+      to   { opacity: 1; transform: translate(-50%, -60%) scale(1); }
+    }
+    @keyframes armbandFloat {
+      0%,100% { transform: translate(-50%, -60%) scale(1); }
+      50%      { transform: translate(-50%, -67%) scale(1.05); }
+    }
+
+    /* AR UI bovenin */
+    .ar-statusbalk {
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 52px;
+      background: rgba(0,0,0,0.6);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px;
+      z-index: 5;
+    }
+    .ar-label {
+      font-family: var(--font-serif);
+      font-size: 12px;
+      color: var(--turquoise-licht);
+      letter-spacing: 2px;
+      text-transform: uppercase;
+    }
+    .ar-indicator {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      color: #6BFF6B;
+    }
+    .ar-dot { width: 7px; height: 7px; border-radius: 50%; background: #6BFF6B; animation: pulse 1.2s ease-in-out infinite; }
+    @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.4;transform:scale(0.7)} }
+
+    /* AR knoppen onderin */
+    .ar-controls {
+      width: 100%;
+      height: 100px;
+      background: rgba(0,0,0,0.7);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      padding: 0 20px;
+      flex-shrink: 0;
+    }
+
+    .scan-knop {
+      flex: 1;
+      padding: 14px;
+      border: none;
+      border-radius: var(--radius-knop);
+      background: linear-gradient(135deg, rgba(0,140,160,0.8), rgba(0,80,100,0.9));
+      color: var(--turquoise-licht);
+      border: 1px solid rgba(0,180,204,0.4);
+      font-family: var(--font-serif);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.15s;
+    }
+    .scan-knop:hover { transform: scale(1.02); }
+
+    .pak-knop {
+      flex: 1;
+      padding: 14px;
+      border: none;
+      border-radius: var(--radius-knop);
+      background: linear-gradient(135deg, var(--goud-donker), var(--goud));
+      color: var(--tekst-donker);
+      font-family: var(--font-serif);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: var(--schaduw-goud);
+      transition: transform 0.15s;
+      display: none;
+    }
+    .pak-knop.zichtbaar { display: block; }
+    .pak-knop:hover { transform: scale(1.02); }
+
+    .ar-terug-knop {
+      position: absolute;
+      top: 58px; left: 16px;
+      background: rgba(0,0,0,0.5);
+      border: 1px solid rgba(255,255,255,0.2);
+      color: white;
+      border-radius: 10px;
+      padding: 6px 12px;
+      font-size: 13px;
+      cursor: pointer;
+      font-family: var(--font-ui);
+    }
+
+    /* =========================================================
+       7. BELONINGSSCHERM
+    ========================================================= */
+    #beloningsscherm {
+      background:
+        radial-gradient(ellipse at 50% 0%, rgba(255,215,0,0.15) 0%, transparent 55%),
+        linear-gradient(180deg, #0D0B2B 0%, #1A0A00 100%);
+      padding: 50px 24px 28px;
+      gap: 16px;
+      justify-content: center;
+    }
+
+    .beloning-icoon { font-size: 60px; animation: beloningSpin 0.6s ease; }
+    @keyframes beloningSpin { from{transform:scale(0) rotate(-180deg)} to{transform:scale(1) rotate(0deg)} }
+
+    .confetti-wrap {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    .confetti-stuk {
+      position: absolute;
+      width: 8px; height: 8px;
+      border-radius: 2px;
+      animation: confettiFall 2s ease-in forwards;
+    }
+    @keyframes confettiFall {
+      0%   { transform: translateY(-20px) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(700px) rotate(720deg); opacity: 0; }
+    }
+
+    .beloning-titel {
+      font-family: var(--font-display);
+      font-size: 20px;
+      color: var(--goud);
+      text-shadow: 0 0 20px rgba(255,215,0,0.5);
+      text-align: center;
+    }
+
+    .beloning-beschr {
+      font-size: 13px;
+      color: var(--zand);
+      text-align: center;
+      line-height: 1.6;
+    }
+
+    .munten-plus {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: linear-gradient(135deg, rgba(255,215,0,0.15), rgba(200,150,12,0.1));
+      border: 1px solid rgba(255,215,0,0.35);
+      border-radius: 20px;
+      padding: 12px 28px;
+    }
+    .munten-plus .icoon { font-size: 24px; }
+    .munten-plus .getal { font-family: var(--font-display); font-size: 22px; color: var(--goud); }
+    .munten-plus .label { font-size: 11px; color: rgba(245,222,179,0.6); }
+
+    .beloning-knoppen {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    /* =========================================================
+       8. INSTELLINGENSCHERM
+    ========================================================= */
+    #instellingen {
+      background: linear-gradient(180deg, #0D0B2B 0%, #1A0A00 100%);
+      padding: 60px 22px 24px;
+      gap: 14px;
+    }
+
+    .instelling-rij {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 18px;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,215,0,0.12);
+      border-radius: 14px;
+    }
+
+    .instelling-info .naam { font-family: var(--font-serif); font-size: 14px; color: var(--zand); }
+    .instelling-info .beschr { font-size: 11px; color: rgba(245,222,179,0.45); margin-top: 2px; }
+
+    /* Toggle */
+    .toggle-wrap {
+      position: relative;
+      width: 44px; height: 24px;
+    }
+    .toggle-wrap input { opacity: 0; width: 0; height: 0; position: absolute; }
+    .toggle-slider {
+      position: absolute;
+      inset: 0;
+      border-radius: 12px;
+      background: rgba(255,255,255,0.15);
+      cursor: pointer;
+      transition: background 0.25s;
+    }
+    .toggle-wrap input:checked + .toggle-slider { background: var(--goud-donker); }
+    .toggle-slider::before {
+      content: '';
+      position: absolute;
+      top: 3px; left: 3px;
+      width: 18px; height: 18px;
+      border-radius: 50%;
+      background: white;
+      transition: transform 0.25s;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.3);
+    }
+    .toggle-wrap input:checked + .toggle-slider::before { transform: translateX(20px); }
+
+    /* =========================================================
+       9. "BINNENKORT" SCHERM
+    ========================================================= */
+    #binnenkort {
+      background: linear-gradient(180deg, #0D0B2B 0%, #1A0A00 100%);
+      padding: 60px 24px 28px;
+      gap: 18px;
+      justify-content: center;
+    }
+
+    .binnenkort-icoon { font-size: 50px; }
+    .binnenkort-titel { font-family: var(--font-display); font-size: 18px; color: var(--goud); text-align: center; }
+    .binnenkort-tekst { font-size: 13px; color: rgba(245,222,179,0.6); text-align: center; }
+
+    /* =========================================================
+       DECORATIEVE ELEMENTEN
+    ========================================================= */
+    .gouden-lijn {
+      width: 60px; height: 2px;
+      background: linear-gradient(90deg, transparent, var(--goud), transparent);
+      margin: 4px auto;
+    }
+
+    /* Scrollbaar maken indien nodig */
+    .game-scherm { overflow-y: auto; scrollbar-width: none; }
+    .game-scherm::-webkit-scrollbar { display: none; }
+
+    /* =========================================================
+       RESPONSIVE
+    ========================================================= */
+    @media (max-height: 800px) {
+      .telefoon { height: 680px; }
+    }
+    @media (max-width: 420px) {
+      .telefoon { width: 320px; }
+      .pagina-header h1 { font-size: 20px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ===== STERREN ACHTERGROND ===== -->
+  <div id="sterren"></div>
+
+  <!-- ===== PAGINA HEADER ===== -->
+  <header class="pagina-header">
+    <div class="badge">UI/UX Prototype · DP11/DP12</div>
+    <h1>Disney's Aladdin AR Game Prototype</h1>
+    <p>Een interactief mobiel AR-game prototype geïnspireerd op de wereld van Agrabah.</p>
+    <button class="open-knop" onclick="openMobieleVersie()">
+      <span class="icoon">📱</span>
+      Open mobiele versie
+    </button>
+  </header>
+
+  <!-- ===== OVERLAY MET TELEFOONMOCKUP ===== -->
+  <div id="overlay">
+    <div class="telefoon-wrap">
+      <!-- Sluitknop -->
+      <button class="sluit-knop" onclick="sluitOverlay()" title="Sluiten">✕</button>
+
+      <!-- Zijknoppen mockup -->
+      <div class="knop-vol-op"></div>
+      <div class="knop-vol-neer"></div>
+      <div class="knop-aan"></div>
+
+      <div class="telefoon">
+        <div class="scherm">
+
+          <!-- ================================================
+               SCHERM 1: LAADSCHERM
+          ================================================ -->
+          <section class="game-scherm actief" id="laadscherm">
+            <!-- Paleis SVG -->
+            <svg class="laad-paleis" viewBox="0 0 220 130" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <!-- Hemel -->
+              <defs>
+                <linearGradient id="hemelGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#0D0B2B"/>
+                  <stop offset="100%" stop-color="#2B1B6B"/>
+                </linearGradient>
+              </defs>
+              <!-- Koepels -->
+              <ellipse cx="110" cy="30" rx="18" ry="22" fill="#1A1550" stroke="#C8960C" stroke-width="1.5"/>
+              <ellipse cx="70"  cy="50" rx="12" ry="16" fill="#1A1550" stroke="#C8960C" stroke-width="1"/>
+              <ellipse cx="150" cy="50" rx="12" ry="16" fill="#1A1550" stroke="#C8960C" stroke-width="1"/>
+              <!-- Muren -->
+              <rect x="50" y="60" width="120" height="70" fill="#12103A" stroke="#C8960C" stroke-width="1"/>
+              <rect x="82" y="75" width="56"  height="55" fill="#0D0B2B" stroke="#C8960C" stroke-width="1"/>
+              <!-- Ster -->
+              <text x="107" y="32" fill="#FFD700" font-size="10" text-anchor="middle">★</text>
+              <!-- Ster decoraties -->
+              <circle cx="30"  cy="20" r="1.5" fill="#FFD700" opacity="0.7"/>
+              <circle cx="185" cy="15" r="1"   fill="#FFD700" opacity="0.6"/>
+              <circle cx="55"  cy="8"  r="1"   fill="#4DD9EC" opacity="0.7"/>
+            </svg>
+
+            <div class="laad-titel">Agrabah Quest</div>
+            <div class="laad-subtitel">AR Avontuur</div>
+            <div class="gouden-lijn"></div>
+            <div class="laad-lampen">
+              <div class="lamp"></div><div class="lamp"></div><div class="lamp"></div>
+              <div class="lamp"></div><div class="lamp"></div>
+            </div>
+            <div class="laad-lamp-tekst"><div class="laad-balk"></div></div>
+            <div class="laad-versie">Versie 1.0 · Prototype</div>
+          </section>
+
+          <!-- ================================================
+               SCHERM 2: HOOFDMENU
+          ================================================ -->
+          <section class="game-scherm" id="hoofdmenu">
+            <div class="menu-top">
+              <div class="menu-hemel">
+                <div class="menu-maan"></div>
+                <!-- Paleis silhouet inline SVG -->
+                <svg class="paleis-silhouet" viewBox="0 0 300 130" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                  <!-- Grote koepel midden -->
+                  <ellipse cx="150" cy="30" rx="28" ry="35" fill="#0D0B2B"/>
+                  <rect x="122" y="30" width="56" height="8" fill="#0D0B2B"/>
+                  <!-- Torens links/rechts -->
+                  <ellipse cx="90" cy="55" rx="18" ry="22" fill="#0D0B2B"/>
+                  <ellipse cx="210" cy="55" rx="18" ry="22" fill="#0D0B2B"/>
+                  <!-- Muur basis -->
+                  <rect x="20" y="75" width="260" height="55" fill="#0D0B2B"/>
+                  <!-- Ramen als bogen -->
+                  <ellipse cx="60"  cy="88" rx="8" ry="10" fill="#1A1550"/>
+                  <ellipse cx="100" cy="88" rx="8" ry="10" fill="#1A1550"/>
+                  <ellipse cx="150" cy="85" rx="10" ry="13" fill="#1A1550"/>
+                  <ellipse cx="200" cy="88" rx="8" ry="10" fill="#1A1550"/>
+                  <ellipse cx="240" cy="88" rx="8" ry="10" fill="#1A1550"/>
+                  <!-- Goud accenten -->
+                  <line x1="20" y1="75" x2="280" y2="75" stroke="#C8960C" stroke-width="1.5"/>
+                  <text x="148" y="35" fill="#FFD700" font-size="14" text-anchor="middle">★</text>
+                </svg>
+              </div>
+            </div>
+
+            <div class="menu-inhoud">
+              <div class="spel-logo">Agrabah Quest</div>
+              <div class="munten-balk">
+                <span class="munten-icoon">🪙</span>
+                <span class="munten-getal" id="menu-munten">786</span>
+                <span class="munten-label">munten</span>
+              </div>
+              <button class="menu-knop knop-primair" onclick="naarScherm('levelselectie')">⚔️ Start avontuur</button>
+              <button class="menu-knop knop-secundair" onclick="naarScherm('levelselectie')">🗺️ Level kiezen</button>
+              <button class="menu-knop knop-tertiair" onclick="naarScherm('instellingen')">⚙️ Instellingen</button>
+            </div>
+          </section>
+
+          <!-- ================================================
+               SCHERM 3: LEVELSELECTIE
+          ================================================ -->
+          <section class="game-scherm" id="levelselectie">
+            <button class="terug-knop" onclick="naarScherm('hoofdmenu')">← Terug</button>
+            <div class="scherm-titel">Kies een level</div>
+            <div class="gouden-lijn"></div>
+
+            <!-- Level 1 -->
+            <div class="level-kaart level-1" onclick="naarScherm('missie-intro')">
+              <div class="level-icoon">🏪</div>
+              <div class="level-info">
+                <div class="level-naam">Level 1: De Bazaar</div>
+                <div class="level-beschr">Zoek Jasmine's gouden armband</div>
+              </div>
+              <div class="level-badge badge-beschikbaar">Actief</div>
+            </div>
+
+            <!-- Level 2 -->
+            <div class="level-kaart level-2 geblokkeerd">
+              <div class="level-icoon">🏰</div>
+              <div class="level-info">
+                <div class="level-naam">Level 2: Het Paleis</div>
+                <div class="level-beschr">Vind de magische lamp</div>
+              </div>
+              <div class="level-badge badge-vergrendeld">🔒 Vergrendeld</div>
+            </div>
+
+            <!-- Level 3 -->
+            <div class="level-kaart level-3 geblokkeerd">
+              <div class="level-icoon">🕌</div>
+              <div class="level-info">
+                <div class="level-naam">Level 3: Grot der Wonderen</div>
+                <div class="level-beschr">Ontsnap aan de gevaren</div>
+              </div>
+              <div class="level-badge badge-vergrendeld">🔒 Vergrendeld</div>
+            </div>
+          </section>
+
+          <!-- ================================================
+               SCHERM 4: MISSIE-INTRO
+          ================================================ -->
+          <section class="game-scherm" id="missie-intro">
+            <button class="terug-knop" onclick="naarScherm('levelselectie')">← Terug</button>
+            <div class="missie-icoon-groot">💍</div>
+            <div class="missie-intro-titel">Missie 1 – De Bazaar</div>
+            <div class="gouden-lijn"></div>
+            <div class="missie-intro-tekst">
+              Jasmine is haar gouden armband kwijtgeraakt in de bazaar. Zoek tussen de kraampjes en gebruik AR om de armband te vinden en terug te brengen.
+            </div>
+            <div class="missie-details">
+              <div class="detail-chip">
+                <div class="label">Beloning</div>
+                <div class="waarde">🪙 +100</div>
+              </div>
+              <div class="detail-chip">
+                <div class="label">Moeilijkheid</div>
+                <div class="waarde">⭐ Makkelijk</div>
+              </div>
+              <div class="detail-chip">
+                <div class="label">AR vereist</div>
+                <div class="waarde">✅ Ja</div>
+              </div>
+            </div>
+            <button class="start-missie-knop" onclick="naarScherm('speelscherm')">▶ Begin missie</button>
+          </section>
+
+          <!-- ================================================
+               SCHERM 5: SPEELSCHERM
+          ================================================ -->
+          <section class="game-scherm" id="speelscherm">
+            <!-- Statusbalk -->
+            <div class="speel-statusbalk">
+              <div class="speel-missie-tekst">🎯 Vind Jasmine's armband</div>
+              <div class="speel-munten">
+                <span>🪙</span>
+                <span class="getal" id="speel-munten">786</span>
+              </div>
+            </div>
+
+            <!-- Bazaar scène -->
+            <div class="bazaar-scene">
+              <!-- Hemel/achtergrond -->
+              <div style="position:absolute;inset:0;background:linear-gradient(180deg,#E8941A 0%,#C85A15 40%,#8B3A0A 70%,#5C2006 100%);"></div>
+
+              <!-- Zon -->
+              <div style="position:absolute;top:20px;right:40px;width:50px;height:50px;border-radius:50%;background:radial-gradient(circle at 35%35%,#FFF3A0,#FFD700);box-shadow:0 0 30px rgba(255,215,0,0.7);"></div>
+
+              <!-- Gebouw achtergrond -->
+              <div style="position:absolute;top:40px;left:0;right:0;height:160px;display:flex;gap:4px;padding:0 8px;">
+                <div style="flex:1;background:#8B6020;border-radius:8px 8px 0 0;"></div>
+                <div style="flex:1.5;background:#7A5018;border-radius:8px 8px 0 0;height:80%;align-self:flex-end;"></div>
+                <div style="flex:1;background:#6B4010;border-radius:8px 8px 0 0;height:70%;align-self:flex-end;"></div>
+                <div style="flex:1.2;background:#8B6020;border-radius:8px 8px 0 0;height:85%;align-self:flex-end;"></div>
+                <div style="flex:0.8;background:#7A5018;border-radius:8px 8px 0 0;height:60%;align-self:flex-end;"></div>
+              </div>
+
+              <!-- Kraampjes -->
+              <div class="kraampje" style="left:20px;">
+                <div class="kraampje-dak" style="background:linear-gradient(135deg,#E84040,#B02020);"></div>
+                <div class="kraampje-paal"></div>
+                <div class="kraampje-inhoud" style="background:#5C3010;">🏺</div>
+              </div>
+              <div class="kraampje" style="right:20px;">
+                <div class="kraampje-dak" style="background:linear-gradient(135deg,#4070E8,#2050B0);"></div>
+                <div class="kraampje-paal"></div>
+                <div class="kraampje-inhoud" style="background:#3A1A08;">🥗</div>
+              </div>
+              <div class="kraampje" style="left:100px;">
+                <div class="kraampje-dak" style="background:linear-gradient(135deg,#20A040,#107020);"></div>
+                <div class="kraampje-paal"></div>
+                <div class="kraampje-inhoud" style="background:#4A2010;">🫙</div>
+              </div>
+
+              <!-- Personage -->
+              <div class="speler-personage">
+                <div class="personage-hoofd"></div>
+                <div class="personage-lichaam"></div>
+                <div class="personage-benen">
+                  <div class="been"></div>
+                  <div class="been"></div>
+                </div>
+              </div>
+
+              <!-- Grond -->
+              <div class="bazaar-grond">
+                <div style="position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,transparent,rgba(255,215,0,0.3),transparent);"></div>
+              </div>
+            </div>
+
+            <!-- Controls -->
+            <div class="speel-controls">
+              <div class="joystick-wrap">
+                <div class="joystick-ring">
+                  <div class="joystick-pad"></div>
+                </div>
+              </div>
+              <button class="ar-knop" onclick="naarScherm('ar-scherm')">
+                <span class="icoon">📡</span>
+                AR activeren
+              </button>
+            </div>
+          </section>
+
+          <!-- ================================================
+               SCHERM 6: AR-SCHERM
+          ================================================ -->
+          <section class="game-scherm" id="ar-scherm">
+            <div class="ar-camera-view">
+              <!-- Statusbalk -->
+              <div class="ar-statusbalk">
+                <span class="ar-label">AR Modus</span>
+                <div class="ar-indicator">
+                  <div class="ar-dot"></div>
+                  <span>Camera actief</span>
+                </div>
+              </div>
+
+              <!-- Terug knop -->
+              <button class="ar-terug-knop" onclick="naarScherm('speelscherm')">← Terug</button>
+
+              <!-- Scan overlay lijn -->
+              <div class="ar-scan-lijn"></div>
+
+              <!-- AR kader -->
+              <div class="ar-kader">
+                <div class="hoek hoek-lt"></div>
+                <div class="hoek hoek-rt"></div>
+                <div class="hoek hoek-lb"></div>
+                <div class="hoek hoek-rb"></div>
+              </div>
+
+              <!-- Armband object (verborgen tot scan) -->
+              <div class="ar-armband" id="ar-armband">💛</div>
+
+              <!-- Instructietekst -->
+              <div id="ar-instructie" style="position:absolute;bottom:115px;left:0;right:0;text-align:center;font-size:12px;color:rgba(0,220,230,0.8);font-family:var(--font-ui);padding:0 20px;">
+                Richt je camera op de omgeving en scan om objecten te detecteren
+              </div>
+            </div>
+
+            <!-- AR Knoppen -->
+            <div class="ar-controls">
+              <button class="scan-knop" id="scan-knop" onclick="scanOmgeving()">🔍 Scan omgeving</button>
+              <button class="pak-knop" id="pak-knop" onclick="naarScherm('beloningsscherm')">✋ Pak armband</button>
+            </div>
+          </section>
+
+          <!-- ================================================
+               SCHERM 7: BELONINGSSCHERM
+          ================================================ -->
+          <section class="game-scherm" id="beloningsscherm">
+            <div class="confetti-wrap" id="confetti-wrap"></div>
+            <div class="beloning-icoon">🏆</div>
+            <div class="beloning-titel">Missie voltooid!</div>
+            <div class="gouden-lijn"></div>
+            <div class="beloning-beschr">
+              Je hebt Jasmine's gouden armband gevonden en teruggebracht. Agrabah is je dankbaar!
+            </div>
+            <div class="munten-plus">
+              <span class="icoon">🪙</span>
+              <span class="getal">+100</span>
+              <span class="label">munten verdiend</span>
+            </div>
+            <div style="font-size:12px;color:rgba(245,222,179,0.5);text-align:center;">
+              Totaal: <strong style="color:var(--goud)" id="beloning-totaal">886</strong> munten
+            </div>
+            <div class="beloning-knoppen">
+              <button class="menu-knop knop-primair" onclick="volgendeMissie()">⚔️ Volgende missie</button>
+              <button class="menu-knop knop-secundair" onclick="naarMenu()">🏠 Terug naar menu</button>
+            </div>
+          </section>
+
+          <!-- ================================================
+               SCHERM 8: INSTELLINGEN
+          ================================================ -->
+          <section class="game-scherm" id="instellingen">
+            <button class="terug-knop" onclick="naarScherm('hoofdmenu')">← Terug</button>
+            <div class="scherm-titel">Instellingen</div>
+            <div class="gouden-lijn"></div>
+
+            <div class="instelling-rij">
+              <div class="instelling-info">
+                <div class="naam">🔊 Geluid</div>
+                <div class="beschr">Spelgeluiden aan/uit</div>
+              </div>
+              <label class="toggle-wrap">
+                <input type="checkbox" checked />
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+
+            <div class="instelling-rij">
+              <div class="instelling-info">
+                <div class="naam">📳 Trillen</div>
+                <div class="beschr">Haptic feedback</div>
+              </div>
+              <label class="toggle-wrap">
+                <input type="checkbox" checked />
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+
+            <div class="instelling-rij">
+              <div class="instelling-info">
+                <div class="naam">📡 AR-hulp</div>
+                <div class="beschr">Visuele AR aanwijzingen</div>
+              </div>
+              <label class="toggle-wrap">
+                <input type="checkbox" checked />
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+
+            <div class="instelling-rij">
+              <div class="instelling-info">
+                <div class="naam">🌙 Donkere modus</div>
+                <div class="beschr">UI-thema aanpassen</div>
+              </div>
+              <label class="toggle-wrap">
+                <input type="checkbox" />
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+
+            <div class="instelling-rij">
+              <div class="instelling-info">
+                <div class="naam">🗺️ Minikaart</div>
+                <div class="beschr">Kaart tijdens gameplay</div>
+              </div>
+              <label class="toggle-wrap">
+                <input type="checkbox" checked />
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+          </section>
+
+          <!-- ================================================
+               SCHERM 9: BINNENKORT
+          ================================================ -->
+          <section class="game-scherm" id="binnenkort">
+            <button class="terug-knop" onclick="naarScherm('levelselectie')">← Terug</button>
+            <div class="binnenkort-icoon">🚧</div>
+            <div class="binnenkort-titel">Binnenkort beschikbaar</div>
+            <div class="gouden-lijn"></div>
+            <div class="binnenkort-tekst">
+              Dit level is nog in ontwikkeling. Voltooi eerst De Bazaar om nieuwe levels te ontgrendelen!
+            </div>
+            <button class="menu-knop knop-primair" onclick="naarScherm('levelselectie')" style="width:100%;margin-top:16px;">
+              🗺️ Terug naar levels
+            </button>
+          </section>
+
+        </div><!-- .scherm -->
+      </div><!-- .telefoon -->
+    </div><!-- .telefoon-wrap -->
+  </div><!-- #overlay -->
+
+
+  <!-- ===== JAVASCRIPT ===== -->
+  <script>
+    /* =========================================================
+       STERREN GENEREREN
+    ========================================================= */
+    (function maakSterren() {
+      const wrap = document.getElementById('sterren');
+      for (let i = 0; i < 120; i++) {
+        const s = document.createElement('div');
+        s.className = 'ster';
+        const maat = Math.random() * 2.5 + 0.5;
+        s.style.cssText = `
+          width:${maat}px;height:${maat}px;
+          top:${Math.random()*100}%;left:${Math.random()*100}%;
+          --dur:${(Math.random()*4+2).toFixed(1)}s;
+          --op:${(Math.random()*0.7+0.2).toFixed(2)};
+          animation-delay:${(Math.random()*5).toFixed(1)}s;
+        `;
+        wrap.appendChild(s);
+      }
+    })();
+
+    /* =========================================================
+       STAAT
+    ========================================================= */
+    let munten = 786; // startwaarde
+    let huidigScherm = 'laadscherm';
+    let arGescand = false;
+
+    /* =========================================================
+       OVERLAY OPEN/SLUIT
+    ========================================================= */
+    function openMobieleVersie() {
+      document.getElementById('overlay').classList.add('zichtbaar');
+      // Reset naar laadscherm
+      arGescand = false;
+      document.getElementById('ar-armband').classList.remove('zichtbaar');
+      document.getElementById('pak-knop').classList.remove('zichtbaar');
+      document.getElementById('scan-knop').style.display = '';
+      document.getElementById('ar-instructie').textContent = 'Richt je camera op de omgeving en scan om objecten te detecteren';
+      naarScherm('laadscherm');
+      // Auto naar menu na 3s
+      setTimeout(() => naarScherm('hoofdmenu'), 3200);
+    }
+
+    function sluitOverlay() {
+      document.getElementById('overlay').classList.remove('zichtbaar');
+    }
+
+    /* =========================================================
+       SCHERMNAVIGATIE
+    ========================================================= */
+    function naarScherm(id) {
+      // Verberg alle schermen
+      document.querySelectorAll('.game-scherm').forEach(s => s.classList.remove('actief'));
+      // Toon gewenst scherm
+      const doel = document.getElementById(id);
+      if (doel) {
+        doel.classList.add('actief');
+        huidigScherm = id;
+      }
+
+      // Speciale acties per scherm
+      if (id === 'beloningsscherm') {
+        munten += 100;
+        updateMuntenWeergave();
+        maakConfetti();
+      }
+
+      if (id === 'ar-scherm') {
+        arGescand = false;
+        document.getElementById('ar-armband').classList.remove('zichtbaar');
+        document.getElementById('pak-knop').classList.remove('zichtbaar');
+        document.getElementById('scan-knop').style.display = '';
+        document.getElementById('ar-instructie').textContent = 'Richt je camera op de omgeving en scan om objecten te detecteren';
+      }
+    }
+
+    /* =========================================================
+       MUNTEN BIJWERKEN
+    ========================================================= */
+    function updateMuntenWeergave() {
+      // Speelscherm munten
+      const speelEl = document.getElementById('speel-munten');
+      if (speelEl) speelEl.textContent = munten - 100; // voor beloning
+      // Menu munten
+      const menuEl = document.getElementById('menu-munten');
+      if (menuEl) menuEl.textContent = munten;
+      // Beloningsscherm totaal
+      const beloningEl = document.getElementById('beloning-totaal');
+      if (beloningEl) beloningEl.textContent = munten;
+    }
+
+    /* =========================================================
+       AR SCAN FUNCTIE
+    ========================================================= */
+    function scanOmgeving() {
+      if (arGescand) return;
+      arGescand = true;
+
+      const scanKnop = document.getElementById('scan-knop');
+      const armband  = document.getElementById('ar-armband');
+      const pakKnop  = document.getElementById('pak-knop');
+      const instructie = document.getElementById('ar-instructie');
+
+      // Animeer scan knop
+      scanKnop.textContent = '⏳ Scannen...';
+      scanKnop.style.opacity = '0.6';
+
+      setTimeout(() => {
+        // Verberg scan knop, toon armband + pak knop
+        scanKnop.style.display = 'none';
+        armband.classList.add('zichtbaar');
+        pakKnop.classList.add('zichtbaar');
+        instructie.textContent = '✨ Object gedetecteerd! Pak de armband.';
+        instructie.style.color = 'rgba(255,215,0,0.9)';
+      }, 1800);
+    }
+
+    /* =========================================================
+       VOLGENDE MISSIE
+    ========================================================= */
+    function volgendeMissie() {
+      naarScherm('binnenkort');
+    }
+
+    /* =========================================================
+       TERUG NAAR MENU
+    ========================================================= */
+    function naarMenu() {
+      // Update munten in menu
+      const menuEl = document.getElementById('menu-munten');
+      if (menuEl) menuEl.textContent = munten;
+      naarScherm('hoofdmenu');
+    }
+
+    /* =========================================================
+       CONFETTI ANIMATIE
+    ========================================================= */
+    function maakConfetti() {
+      const wrap = document.getElementById('confetti-wrap');
+      wrap.innerHTML = '';
+      const kleuren = ['#FFD700','#FF6B35','#4DD9EC','#FF4081','#69F0AE','#E040FB'];
+
+      for (let i = 0; i < 40; i++) {
+        const stuk = document.createElement('div');
+        stuk.className = 'confetti-stuk';
+        stuk.style.cssText = `
+          left:${Math.random()*100}%;
+          top:${Math.random()*30}%;
+          background:${kleuren[Math.floor(Math.random()*kleuren.length)]};
+          animation-delay:${(Math.random()*1).toFixed(2)}s;
+          animation-duration:${(Math.random()*1.5+1.5).toFixed(2)}s;
+          width:${Math.random()*8+4}px;
+          height:${Math.random()*8+4}px;
+          border-radius:${Math.random() > 0.5 ? '50%' : '2px'};
+        `;
+        wrap.appendChild(stuk);
+      }
+    }
+
+    /* =========================================================
+       SLUITEN MET ESCAPE-TOETS
+    ========================================================= */
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') sluitOverlay();
+    });
+
+    /* =========================================================
+       KLIK BUITEN TELEFOON SLUIT OVERLAY
+    ========================================================= */
+    document.getElementById('overlay').addEventListener('click', function(e) {
+      if (e.target === this) sluitOverlay();
+    });
+  </script>
+</body>
+</html>
